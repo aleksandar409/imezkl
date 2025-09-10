@@ -1220,16 +1220,43 @@ impl GraphCircuit {
 
     ///
     pub fn load(path: std::path::PathBuf) -> Result<Self, GraphError> {
+        log::info!("Starting GraphCircuit::load for path: {}", path.display());
+        
         // read bytes from file
+        log::info!("Opening file: {}", path.display());
         let f = std::fs::File::open(&path).map_err(|e| {
+            log::error!("Failed to open file {}: {}", path.display(), e);
             GraphError::ReadWriteFileError(path.display().to_string(), e.to_string())
         })?;
+        
+        // Get file metadata to log file size
+        let metadata = f.metadata().map_err(|e| {
+            log::error!("Failed to get metadata for file {}: {}", path.display(), e);
+            GraphError::ReadWriteFileError(path.display().to_string(), e.to_string())
+        })?;
+        log::info!("File size: {} bytes", metadata.len());
+        
         let reader = std::io::BufReader::with_capacity(*EZKL_BUF_CAPACITY, f);
-        let result: GraphCircuit = bincode::deserialize_from(reader)?;
+        log::info!("Created BufReader with capacity: {}", *EZKL_BUF_CAPACITY);
+        
+        log::info!("Starting bincode deserialization...");
+        let result: GraphCircuit = bincode::deserialize_from(reader).map_err(|e| {
+            log::error!("Bincode deserialization failed: {}", e);
+            log::error!("Error type: {:?}", std::any::type_name_of_val(&e));
+            // Try to get more details about the error
+            if let Some(io_err) = e.source().and_then(|s| s.downcast_ref::<std::io::Error>()) {
+                log::error!("Underlying IO error: {}", io_err);
+            }
+            e
+        })?;
+        log::info!("Bincode deserialization completed successfully");
 
         // check the versions matche
+        log::info!("Checking version compatibility. Artifact version: {}", result.core.settings.version);
         crate::check_version_string_matches(&result.core.settings.version);
+        log::info!("Version check completed");
 
+        log::info!("GraphCircuit::load completed successfully");
         Ok(result)
     }
 }
