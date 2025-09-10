@@ -203,13 +203,16 @@ pub async fn run(command: Commands) -> Result<String, EZKLError> {
             output,
             vk_path,
             srs_path,
-        } => gen_witness(
-            compiled_circuit.unwrap_or(DEFAULT_COMPILED_CIRCUIT.into()),
-            data.unwrap_or(DataField(DEFAULT_DATA.into())).to_string(),
-            Some(output.unwrap_or(DEFAULT_WITNESS.into())),
-            vk_path,
-            srs_path,
-        )
+        } => {
+            info!("About to call gen_witness function");
+            gen_witness(
+                compiled_circuit.unwrap_or(DEFAULT_COMPILED_CIRCUIT.into()),
+                data.unwrap_or(DataField(DEFAULT_DATA.into())).to_string(),
+                Some(output.unwrap_or(DEFAULT_WITNESS.into())),
+                vk_path,
+                srs_path,
+            )
+        }
         .map(|e| serde_json::to_string(&e).unwrap()),
         Commands::Mock { model, witness } => mock(
             model.unwrap_or(DEFAULT_MODEL.into()),
@@ -733,7 +736,13 @@ pub(crate) fn gen_witness(
 ) -> Result<GraphWitness, EZKLError> {
     // these aren't real values so the sanity checks are mostly meaningless
 
+    info!("=== ENTERING gen_witness FUNCTION ===");
     info!("Generating witness...");
+    info!("Compiled circuit path: {:?}", compiled_circuit_path);
+    info!("Data: {}", data);
+    info!("Output: {:?}", output);
+    info!("VK path: {:?}", vk_path);
+    info!("SRS path: {:?}", srs_path);
     let mut circuit = GraphCircuit::load(compiled_circuit_path)?;
     info!("Loaded circuit with settings: {}", circuit.settings().version);
     let data = GraphData::from_str(&data)?;
