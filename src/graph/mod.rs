@@ -1272,9 +1272,6 @@ impl GraphCircuit {
                 bincode::ErrorKind::Custom(msg) => {
                     log::error!("Custom bincode error: {}", msg);
                 }
-                _ => {
-                    log::error!("Other bincode error");
-                }
             }
             e
         })?;
