@@ -130,6 +130,7 @@ lazy_static::lazy_static! {
 pub async fn run(command: Commands) -> Result<String, EZKLError> {
     #[cfg(feature = "gpu-accelerated")]
     set_device();
+    info!("Running with gpu-accelerated {}", std::env::var("ICICLE_BACKEND_INSTALL_DIR").unwrap_or_else(|_| "not set".to_string()));
     // set working dir
     std::env::set_current_dir(WORKING_DIR.as_path())?;
 
