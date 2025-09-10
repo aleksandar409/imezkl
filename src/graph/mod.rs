@@ -1243,9 +1243,38 @@ impl GraphCircuit {
         let result: GraphCircuit = bincode::deserialize_from(reader).map_err(|e| {
             log::error!("Bincode deserialization failed: {}", e);
             log::error!("Error type: {:?}", std::any::type_name_of_val(&e));
-            // Try to get more details about the error
-            if let Some(io_err) = e.source().and_then(|s| s.downcast_ref::<std::io::Error>()) {
-                log::error!("Underlying IO error: {}", io_err);
+            // Log the specific bincode error kind
+            match &*e {
+                bincode::ErrorKind::Io(io_err) => {
+                    log::error!("Underlying IO error: {}", io_err);
+                }
+                bincode::ErrorKind::InvalidUtf8Encoding(utf8_err) => {
+                    log::error!("Invalid UTF-8 encoding: {}", utf8_err);
+                }
+                bincode::ErrorKind::InvalidBoolEncoding(val) => {
+                    log::error!("Invalid bool encoding: {}", val);
+                }
+                bincode::ErrorKind::InvalidCharEncoding => {
+                    log::error!("Invalid char encoding");
+                }
+                bincode::ErrorKind::InvalidTagEncoding(tag) => {
+                    log::error!("Invalid tag encoding: {}", tag);
+                }
+                bincode::ErrorKind::DeserializeAnyNotSupported => {
+                    log::error!("DeserializeAny not supported");
+                }
+                bincode::ErrorKind::SizeLimit => {
+                    log::error!("Size limit exceeded");
+                }
+                bincode::ErrorKind::SequenceMustHaveLength => {
+                    log::error!("Sequence must have length");
+                }
+                bincode::ErrorKind::Custom(msg) => {
+                    log::error!("Custom bincode error: {}", msg);
+                }
+                _ => {
+                    log::error!("Other bincode error");
+                }
             }
             e
         })?;
@@ -1257,6 +1286,7 @@ impl GraphCircuit {
         log::info!("Version check completed");
 
         log::info!("GraphCircuit::load completed successfully");
+        log::info!("Loaded circuit with {} settings and witness data", result.core.settings.version);
         Ok(result)
     }
 }
